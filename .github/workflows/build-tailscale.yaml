@@ -181,13 +181,21 @@ jobs:
       TAG: ${{ needs.check-versions.outputs.TAG }}
     steps:
       - name: Get UPX latest version
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         id: get-upx-version
         run: |
           upx_version=$(
-            curl -s https://api.github.com/repos/upx/upx/releases/latest \
-            | jq -r '.tag_name' \
-            | cut -c 2-
+            curl -fsSL \
+              -H "Accept: application/vnd.github+json" \
+              -H "Authorization: Bearer ${GITHUB_TOKEN}" \
+              "https://api.github.com/repos/upx/upx/releases/latest" \
+            | jq -r '.tag_name // empty' \
+            | sed 's/^v//'
           )
+          if [ -z "$upx_version" ]; then
+          upx_version="5.3.1"
+          fi
           echo "UPX_VERSION=${upx_version}" >> "$GITHUB_ENV"
           echo "version=${upx_version}" >> "$GITHUB_OUTPUT"
       - name: Download UPX
